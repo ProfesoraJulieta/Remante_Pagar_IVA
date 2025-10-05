@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Práctica de IVA con Asesor IA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f9f5eb;
+            /* Color crema de fondo */
+        }
+
+        .main-card {
+            background-color: white;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.07), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .data-input {
+            border: 1px solid #D1D5DB;
+            border-radius: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            width: 100%;
+            min-width: 100px;
+            text-align: right;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            background-color: #f8fafc;
+        }
+
+        .data-input:focus {
+            outline: none;
+            border-color: #2962FF;
+            box-shadow: 0 0 0 2px rgba(41, 98, 255, 0.2);
+            background-color: white;
+        }
+
+        .data-input.error {
+            border-color: #EF4444;
+            box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
+        }
+
+        .data-input.correct {
+            border-color: #22C55E;
+            background-color: #F0FDF4;
+            box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.2);
+        }
+
+        .correct-tick {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: none;
+            pointer-events: none;
+        }
+
+        .data-input.correct+.correct-tick {
+            display: block;
+        }
+
+        .radio-feedback-icon {
+            display: inline-flex;
+            align-items: center;
+            margin-left: 8px;
+            height: 20px;
+        }
+
+        .data-input::placeholder {
+            color: #9ca3af;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+        }
+
+        .data-table th,
+        .data-table td {
+            border: 1px solid #e5e7eb;
+            padding: 10px 14px;
+            text-align: right;
+            vertical-align: middle;
+        }
+
+        .data-table th {
+            background-color: #E3F2FD;
+            color: #0D47A1;
+            font-weight: 600;
+        }
+
+        .data-table td:first-child,
+        .data-table th:first-child {
+            text-align: left;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: all 0.2s ease-in-out;
+            transform: translateY(0);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-primary {
+            background-color: #2962FF;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #0039cb;
+        }
+
+        .btn-secondary {
+            background-color: #42A5F5;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background-color: #1E88E5;
+        }
+
+        .btn-danger {
+            background-color: #F44336;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #D32F2F;
+        }
+
+        .btn-challenge {
+            background-color: #F59E0B;
+            color: white;
+        }
+
+        .btn-challenge:hover {
+            background-color: #D97706;
+        }
+
+        .btn-ai {
+            background: linear-gradient(to right, #6366f1, #a855f7);
+            color: white;
+        }
+
+        .btn-ai:hover {
+            background: linear-gradient(to right, #4f46e5, #9333ea);
+        }
+
+        #confetti-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10001;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #f00;
+            opacity: 0.7;
+            animation: fall 5s linear forwards;
+        }
+
+        @keyframes fall {
+            0% {
+                transform: translateY(-10vh) rotateZ(0deg);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateY(110vh) rotateZ(720deg);
+                opacity: 0;
+            }
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        .modal-overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 2.5rem;
+            border-radius: 1rem;
+            text-align: left;
+            max-width: 550px;
+            width: 90%;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.visible .modal-content {
+            transform: scale(1);
+        }
+
+        .spinner {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: conic-gradient(#0000 10%, #4f46e5);
+            -webkit-mask: radial-gradient(farthest-side, #0000 calc(100% - 9px), #000 0);
+            animation: spinner-zp9dkx 0.8s infinite linear;
+        }
+
+        @keyframes spinner-zp9dkx {
+            to {
+                transform: rotate(1turn);
+            }
+        }
+    </style>
+</head>
+
+<body class="text-gray-800 flex items-center justify-center min-h-screen p-4">
+    <div id="confetti-container"></div>
+    <div class="w-full max-w-5xl mx-auto">
+        <div class="main-card p-6 md:p-10">
+            <header class="text-center mb-10">
+                <h1 class="text-3xl md:text-4xl font-bold" style="color: #002E94;">Práctica de IVA: Débito, Crédito y
+                    Resultado</h1>
+                <p class="text-gray-500 mt-3 text-lg">Completa los valores faltantes y determina el resultado del IVA
+                    del mes.</p>
+                <div class="mt-6 flex flex-wrap justify-center items-center gap-6 md:gap-10 bg-blue-50 p-4 rounded-lg">
+                    <div class="text-center">
+                        <p class="text-sm font-medium text-gray-500">MESES CORRECTOS</p>
+                        <span id="score-correctos" class="text-3xl font-bold text-green-600">0</span>
+                    </div>
+                    <div class="border-l h-10 border-gray-300 hidden md:block"></div>
+                    <div class="text-center">
+                        <p class="text-sm font-medium text-amber-600">DESAFÍOS CORRECTOS</p>
+                        <span id="score-desafios" class="text-3xl font-bold text-amber-500">0</span>
+                    </div>
+                    <div class="border-l h-10 border-gray-300 hidden md:block"></div>
+                    <button id="reset-score-btn" class="btn btn-danger text-sm !py-2 !px-3">Reiniciar</button>
+                </div>
+            </header>
+
+            <div id="timer-container" class="hidden text-center mb-6">
+                <p id="timer" class="text-4xl font-bold text-red-500 bg-red-100 rounded-lg py-2 px-4 inline-block"></p>
+            </div>
+
+            <div id="problem-container" class="space-y-10">
+                <div>
+                    <h2 id="compras-title" class="text-xl font-semibold mb-4" style="color: #002E94;">📝 Libro de
+                        Compras</h2>
+                    <div class="overflow-x-auto">
+                        <table id="compras-table" class="data-table"></table>
+                    </div>
+                </div>
+                <div>
+                    <h2 id="ventas-title" class="text-xl font-semibold mb-4" style="color: #002E94;">📈 Libro de Ventas
+                    </h2>
+                    <div class="overflow-x-auto">
+                        <table id="ventas-table" class="data-table"></table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="summary-section" class="mt-10 pt-8 border-t-2 border-dashed">
+                <h2 id="summary-title" class="text-2xl font-semibold mb-6 text-center" style="color: #002E94;">Resumen
+                    del Mes</h2>
+                <div
+                    class="max-w-2xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 bg-gray-50 p-6 rounded-lg">
+                    <div class="space-y-4" id="summary-inputs-container">
+                        <div id="credito-container">
+                            <label for="total-credito-input" class="block text-sm font-medium text-gray-600">Total IVA
+                                Crédito Fiscal</label>
+                            <div class="input-wrapper mt-1">
+                                <input type="text" id="total-credito-input" class="data-input"
+                                    placeholder="Calcula y escribe el total">
+                                <span class="correct-tick"><svg xmlns="http://www.w3.org/2000/svg" width="20"
+                                        height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                                        class="text-green-600">
+                                        <polyline points="20 6 9 17 4 12"></polyline>
+                                    </svg></span>
+                            </div>
+                        </div>
+                        <div id="debito-container">
+                            <label for="total-debito-input" class="block text-sm font-medium text-gray-600">Total IVA
+                                Débito Fiscal</label>
+                            <div class="input-wrapper mt-1">
+                                <input type="text" id="total-debito-input" class="data-input"
+                                    placeholder="Calcula y escribe el total">
+                                <span class="correct-tick"><svg xmlns="http://www.w3.org/2000/svg" width="20"
+                                        height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                                        class="text-green-600">
+                                        <polyline points="20 6 9 17 4 12"></polyline>
+                                    </svg></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <span class="block text-sm font-medium text-gray-600">Resultado del Mes</span>
+                            <div class="mt-2 flex items-center gap-x-6">
+                                <div class="flex items-center">
+                                    <input id="radio-pagar" name="resultado" type="radio" value="Pagar"
+                                        class="h-4 w-4 border-gray-300 text-indigo-600 focus:ring-indigo-600">
+                                    <label for="radio-pagar" class="ml-2 block text-sm text-gray-900">IVA a
+                                        Pagar</label>
+                                    <span id="radio-pagar-feedback" class="radio-feedback-icon"></span>
+                                </div>
+                                <div class="flex items-center">
+                                    <input id="radio-remanente" name="resultado" type="radio" value="Remanente"
+                                        class="h-4 w-4 border-gray-300 text-indigo-600 focus:ring-indigo-600">
+                                    <label for="radio-remanente"
+                                        class="ml-2 block text-sm text-gray-900">Remanente</label>
+                                    <span id="radio-remanente-feedback" class="radio-feedback-icon"></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="monto-final-input" class="block text-sm font-medium text-gray-600">Monto
+                                Final</label>
+                            <div class="input-wrapper mt-1">
+                                <input type="text" id="monto-final-input" class="data-input"
+                                    placeholder="Calcula el monto">
+                                <span class="correct-tick"><svg xmlns="http://www.w3.org/2000/svg" width="20"
+                                        height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                                        class="text-green-600">
+                                        <polyline points="20 6 9 17 4 12"></polyline>
+                                    </svg></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-10 border-t pt-8">
+                <div id="feedback-message"
+                    class="p-4 rounded-lg font-semibold text-base hidden whitespace-pre-wrap text-left mb-6"></div>
+                <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div class="flex flex-wrap items-center justify-center gap-3">
+                        <button id="new-case-btn" class="btn btn-secondary">Nuevo Caso</button>
+                        <button id="challenge-btn" class="btn btn-challenge">¡Desafío! (5 min)</button>
+                        <button id="reset-score-btn" class="btn btn-danger text-sm">Reiniciar Puntos</button>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button id="analizar-btn" class="btn btn-ai hidden">
+                            ✨ Analizar Resultados
+                        </button>
+                        <button id="check-btn" class="btn btn-primary w-full md:w-auto text-lg">Verificar
+                            Cálculo</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <footer class="text-center mt-6 text-gray-500 text-sm">
+            <p>Una herramienta interactiva para el aprendizaje del IVA.</p>
+        </footer>
+    </div>
+
+    <div id="success-modal" class="modal-overlay">
+        <div class="modal-content text-center">
+            <h2 class="text-3xl font-bold text-amber-500">¡IMPRESIONANTE!</h2>
+            <p class="text-lg text-gray-600 mt-4">Has dominado los cálculos del IVA como un verdadero experto
+                tributario. ¡Felicitaciones!</p>
+            <button id="close-modal-btn" class="btn btn-primary mt-8">Continuar Practicando</button>
+        </div>
+    </div>
+
+    <!-- Gemini Analysis Modal -->
+    <div id="analysis-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                        class="text-purple-600">
+                        <path
+                            d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+                        <path d="M5 3v4" />
+                        <path d="M19 17v4" />
+                        <path d="M3 5h4" />
+                        <path d="M17 19h4" />
+                    </svg>
+                    Análisis del Asesor IA
+                </h2>
+                <button id="close-analysis-modal-btn"
+                    class="text-gray-400 hover:text-gray-700 text-3xl leading-none">&times;</button>
+            </div>
+            <div id="analysis-spinner" class="flex justify-center items-center h-40">
+                <div class="spinner"></div>
+            </div>
+            <div id="analysis-content" class="text-gray-600 space-y-4 hidden">
+                <!-- Content will be injected here -->
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const IVA_RATE = 0.19;
+            let currentProblem = null;
+            let scoreCorrectos = parseInt(localStorage.getItem('scoreCorrectosIVA')) || 0;
+            let scoreDesafios = parseInt(localStorage.getItem('scoreDesafiosIVA')) || 0;
+            let timerInterval = null, isChallengeMode = false;
+
+            const formatNumber = (num) => isNaN(num) ? '' : num.toLocaleString('es-CL');
+            const parseNumber = (str) => parseFloat(String(str).replace(/\./g, '').replace(/,/g, '.')) || 0;
+
+            // DOM Elements
+            const comprasTableEl = document.getElementById('compras-table');
+            const ventasTableEl = document.getElementById('ventas-table');
+            const feedbackMessage = document.getElementById('feedback-message');
+            const checkBtn = document.getElementById('check-btn');
+            const scoreCorrectosEl = document.getElementById('score-correctos');
+            const scoreDesafiosEl = document.getElementById('score-desafios');
+            const timerContainer = document.getElementById('timer-container');
+            const timerEl = document.getElementById('timer');
+            const confettiContainer = document.getElementById('confetti-container');
+            const successModal = document.getElementById('success-modal');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            const resetScoreBtn = document.getElementById('reset-score-btn');
+            const totalCreditoInput = document.getElementById('total-credito-input');
+            const totalDebitoInput = document.getElementById('total-debito-input');
+            const montoFinalInput = document.getElementById('monto-final-input');
+            const comprasTitleEl = document.getElementById('compras-title');
+            const ventasTitleEl = document.getElementById('ventas-title');
+            const summaryTitleEl = document.getElementById('summary-title');
+            const radioPagarFeedback = document.getElementById('radio-pagar-feedback');
+            const radioRemanenteFeedback = document.getElementById('radio-remanente-feedback');
+            const summaryInputsContainer = document.getElementById('summary-inputs-container');
+            const creditoContainer = document.getElementById('credito-container');
+            const debitoContainer = document.getElementById('debito-container');
+            const analizarBtn = document.getElementById('analizar-btn');
+            const analysisModal = document.getElementById('analysis-modal');
+            const analysisContent = document.getElementById('analysis-content');
+            const analysisSpinner = document.getElementById('analysis-spinner');
+            const closeAnalysisModalBtn = document.getElementById('close-analysis-modal-btn');
+
+            const ICONS = {
+                CHECK: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-green-600"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
+                CROSS: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`
+            };
+
+            // Gemini API Call
+            async function getGeminiAnalysis() {
+                analysisModal.classList.add('visible');
+                analysisSpinner.classList.remove('hidden');
+                analysisContent.classList.add('hidden');
+
+                const { solution, mes } = currentProblem;
+                const { credito, debito, resultado, monto } = solution;
+
+                const systemPrompt = `Actúa como un asesor contable experto en Chile, con un tono profesional y educativo. Tu objetivo es proporcionar un análisis conciso y útil sobre el resultado del IVA mensual de una empresa. No saludes ni te despidas, ve directo al análisis.`;
+
+                const userQuery = `Basado en los siguientes datos del mes de ${mes}:
+        - Total IVA Crédito Fiscal: ${formatNumber(credito)}
+        - Total IVA Débito Fiscal: ${formatNumber(debito)}
+        - Resultado: ${resultado} de ${formatNumber(monto)}
+
+        Proporciona un análisis en dos partes:
+        1.  **Análisis del Resultado:** Una breve explicación (1-2 frases) de por qué se produjo este resultado (ej. "El IVA a pagar se debe a que las ventas superaron significativamente a las compras...").
+        2.  **Recomendación Estratégica:** Una recomendación práctica y accionable (1-2 frases) para la gestión futura (ej. "Para optimizar la carga fiscal, se recomienda planificar compras de insumos antes de cerrar el próximo período...").
+
+        Formatea la respuesta en HTML simple. Usa un <h4> con el texto 'Análisis del Período', y dos párrafos (<p>), uno para el análisis y otro para la recomendación.`;
+
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: userQuery }] }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                };
+
+                let response;
+                for (let i = 0; i < 5; i++) {
+                    try {
+                        response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (response.ok) break;
+                    } catch (error) {
+                        if (i === 4) throw error;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, 2 ** i * 1000));
+                }
+
+
+                try {
+                    if (!response.ok) {
+                        throw new Error(`API request failed with status ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    const candidate = result.candidates?.[0];
+
+                    if (candidate && candidate.content?.parts?.[0]?.text) {
+                        let text = candidate.content.parts[0].text;
+                        analysisContent.innerHTML = text;
+                    } else {
+                        analysisContent.innerHTML = '<p class="text-red-500">No se pudo obtener el análisis. La respuesta de la IA estaba vacía.</p>';
+                    }
+                } catch (error) {
+                    console.error('Gemini API call failed:', error);
+                    analysisContent.innerHTML = '<p class="text-red-500">Ocurrió un error al contactar al servicio de análisis. Revisa la consola para más detalles.</p>';
+                } finally {
+                    analysisSpinner.classList.add('hidden');
+                    analysisContent.classList.remove('hidden');
+                }
+            }
+
+
+            function generateProblem() {
+                const problem = { purchases: [], sales: [], solution: {} };
+                let totalIvaCredito = 0;
+                let totalIvaDebito = 0;
+                const hideOptions = [['neto', 'iva'], ['iva', 'total']];
+                const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+                problem.mes = meses[Math.floor(Math.random() * meses.length)];
+
+                const createTransactions = (count, baseFactura) => {
+                    const transactions = [];
+                    for (let i = 0; i < count; i++) {
+                        const neto = Math.floor(Math.random() * (400000 - 20000 + 1)) + 20000;
+                        const iva = Math.round(neto * IVA_RATE);
+                        const total = neto + iva;
+                        const hide = hideOptions[i % hideOptions.length];
+                        transactions.push({ factura: `${baseFactura}-${7000 + i}`, neto, iva, total, hide });
+                    }
+                    return transactions;
+                };
+
+                problem.purchases = createTransactions(Math.floor(Math.random() * 3) + 3, 'F');
+                problem.sales = createTransactions(Math.floor(Math.random() * 3) + 4, 'FV');
+
+                problem.purchases.forEach(tx => totalIvaCredito += tx.iva);
+                problem.sales.forEach(tx => totalIvaDebito += tx.iva);
+
+                problem.solution.credito = totalIvaCredito;
+                problem.solution.debito = totalIvaDebito;
+                if (totalIvaDebito >= totalIvaCredito) {
+                    problem.solution.resultado = 'Pagar';
+                    problem.solution.monto = totalIvaDebito - totalIvaCredito;
+                } else {
+                    problem.solution.resultado = 'Remanente';
+                    problem.solution.monto = totalIvaCredito - totalIvaDebito;
+                }
+                return problem;
+            }
+
+            function renderTable(element, data, type) {
+                let tableHTML = `<thead><tr><th>Factura</th><th>Neto</th><th>IVA (${(IVA_RATE * 100)}%)</th><th>Total</th></tr></thead><tbody>`;
+                data.forEach((tx, index) => {
+                    const idPrefix = `${type}-${index}`;
+                    const renderInput = (field) => `
+                    <div class="input-wrapper">
+                        <input type="text" id="${idPrefix}-${field}" class="data-input" placeholder="Valor ${field.charAt(0).toUpperCase() + field.slice(1)}">
+                        <span class="correct-tick">${ICONS.CHECK}</span>
+                    </div>`;
+                    tableHTML += `
+                    <tr>
+                        <td class="text-left">${tx.factura}</td>
+                        <td>${tx.hide.includes('neto') ? renderInput('neto') : formatNumber(tx.neto)}</td>
+                        <td>${tx.hide.includes('iva') ? renderInput('iva') : formatNumber(tx.iva)}</td>
+                        <td>${tx.hide.includes('total') ? renderInput('total') : formatNumber(tx.total)}</td>
+                    </tr>`;
+                });
+                tableHTML += `</tbody>`;
+                element.innerHTML = tableHTML;
+            }
+
+            function loadProblem(isChallenge = false) {
+                hideSuccessModal();
+                stopTimer();
+                currentProblem = generateProblem();
+
+                comprasTitleEl.textContent = `📝 Libro de Compras del mes de ${currentProblem.mes}`;
+                ventasTitleEl.textContent = `📈 Libro de Ventas del mes de ${currentProblem.mes}`;
+                summaryTitleEl.textContent = `Resumen del Mes de ${currentProblem.mes}`;
+
+                // Randomize summary input order
+                if (Math.random() < 0.5) {
+                    summaryInputsContainer.insertBefore(debitoContainer, creditoContainer);
+                } else {
+                    summaryInputsContainer.insertBefore(creditoContainer, debitoContainer);
+                }
+
+                renderTable(comprasTableEl, currentProblem.purchases, 'compra');
+                renderTable(ventasTableEl, currentProblem.sales, 'venta');
+
+                document.querySelectorAll('.data-input').forEach(input => {
+                    input.value = '';
+                    input.disabled = false;
+                    input.classList.remove('error', 'correct');
+                    input.addEventListener('input', (e) => {
+                        let cleanValue = e.target.value.replace(/[^\d]/g, '');
+                        e.target.value = cleanValue ? formatNumber(parseInt(cleanValue, 10)) : '';
+                    });
+                });
+                document.querySelectorAll('input[name="resultado"]').forEach(radio => radio.checked = false);
+                document.querySelectorAll('#summary-section input').forEach(el => el.disabled = false);
+                radioPagarFeedback.innerHTML = '';
+                radioRemanenteFeedback.innerHTML = '';
+
+                feedbackMessage.classList.add('hidden');
+                checkBtn.style.display = 'inline-flex';
+                analizarBtn.classList.add('hidden');
+
+                if (isChallenge) startTimer(300); // 300 segundos (5 minutos) para el desafío
+            }
+
+            function checkAnswer() {
+                let errors = [];
+                document.querySelectorAll('.data-input.error, .data-input.correct').forEach(el => el.classList.remove('error', 'correct'));
+                radioPagarFeedback.innerHTML = '';
+                radioRemanenteFeedback.innerHTML = '';
+
+                const { purchases, sales, solution } = currentProblem;
+
+                const validateField = (inputEl, correctValue) => {
+                    const userValue = parseNumber(inputEl.value);
+                    if (Math.abs(userValue - correctValue) > 2) {
+                        inputEl.classList.add('error');
+                        return false;
+                    }
+                    inputEl.classList.add('correct');
+                    return true;
+                };
+
+                const checkTable = (data, type) => {
+                    data.forEach((tx, index) => {
+                        tx.hide.forEach(hiddenField => {
+                            const inputEl = document.getElementById(`${type}-${index}-${hiddenField}`);
+                            if (!validateField(inputEl, tx[hiddenField])) {
+                                errors.push('Error en tabla');
+                            }
+                        });
+                    });
+                };
+
+                checkTable(purchases, 'compra');
+                checkTable(sales, 'venta');
+
+                if (!validateField(totalCreditoInput, solution.credito)) errors.push('Error en resumen');
+                if (!validateField(totalDebitoInput, solution.debito)) errors.push('Error en resumen');
+                if (!validateField(montoFinalInput, solution.monto)) errors.push('Error en resumen');
+
+                const userResultado = document.querySelector('input[name="resultado"]:checked')?.value;
+                if (!userResultado) {
+                    errors.push('Error en resultado');
+                } else if (userResultado === solution.resultado) {
+                    if (userResultado === 'Pagar') radioPagarFeedback.innerHTML = ICONS.CHECK;
+                    else radioRemanenteFeedback.innerHTML = ICONS.CHECK;
+                } else {
+                    errors.push('Error en resultado');
+                    if (userResultado === 'Pagar') radioPagarFeedback.innerHTML = ICONS.CROSS;
+                    else radioRemanenteFeedback.innerHTML = ICONS.CROSS;
+                }
+
+                if (errors.length === 0) {
+                    triggerCelebration();
+                    showSuccessModal();
+                    stopTimer();
+                    isChallengeMode ? scoreDesafios++ : scoreCorrectos++;
+                    updateScoreDisplay();
+                    checkBtn.style.display = 'none';
+                    analizarBtn.classList.remove('hidden');
+                    document.querySelectorAll('.data-input, #summary-section input').forEach(input => input.disabled = true);
+                } else {
+                    showFeedback("Algunos cálculos son incorrectos. Por favor, revisa los campos marcados.", false);
+                }
+            }
+
+            function updateScoreDisplay() {
+                scoreCorrectosEl.textContent = scoreCorrectos;
+                scoreDesafiosEl.textContent = scoreDesafios;
+                localStorage.setItem('scoreCorrectosIVA', scoreCorrectos);
+                localStorage.setItem('scoreDesafiosIVA', scoreDesafios);
+            }
+
+            function startTimer(duration) {
+                let timeLeft = duration;
+                timerContainer.classList.remove('hidden');
+                isChallengeMode = true;
+                const updateTimerDisplay = () => {
+                    const minutes = Math.floor(timeLeft / 60);
+                    const seconds = timeLeft % 60;
+                    timerEl.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                };
+                updateTimerDisplay();
+                timerInterval = setInterval(() => {
+                    timeLeft--;
+                    updateTimerDisplay();
+                    if (timeLeft <= 0) {
+                        stopTimer();
+                        showFeedback('¡Se acabó el tiempo! Los campos han sido bloqueados.', false);
+                        document.querySelectorAll('.data-input, #summary-section input').forEach(input => input.disabled = true);
+                        checkBtn.style.display = 'none';
+                    }
+                }, 1000);
+            }
+
+            function stopTimer() {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                isChallengeMode = false;
+                timerContainer.classList.add('hidden');
+            }
+
+            function showFeedback(message, isSuccess) {
+                feedbackMessage.textContent = message;
+                feedbackMessage.classList.remove('hidden', 'bg-green-100', 'text-green-800', 'bg-red-100', 'text-red-800');
+                feedbackMessage.classList.add(isSuccess ? 'bg-green-100' : 'bg-red-100', isSuccess ? 'text-green-800' : 'text-red-800');
+            }
+
+            function triggerCelebration() {
+                const colors = ['#fde68a', '#fca5a5', '#86efac', '#93c5fd', '#c4b5fd'];
+                for (let i = 0; i < 200; i++) {
+                    const confetti = document.createElement('div');
+                    confetti.classList.add('confetti');
+                    confetti.style.left = `${Math.random() * 100}vw`;
+                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.animationDelay = `${Math.random() * 2}s`;
+                    confetti.style.width = `${Math.random() * 10 + 5}px`;
+                    confetti.style.height = confetti.style.width;
+                    confettiContainer.appendChild(confetti);
+                    setTimeout(() => confetti.remove(), 5000);
+                }
+            }
+
+            function showSuccessModal() { successModal.classList.add('visible'); }
+            function hideSuccessModal() { successModal.classList.remove('visible'); }
+
+            // Event Listeners
+            checkBtn.addEventListener('click', checkAnswer);
+            analizarBtn.addEventListener('click', getGeminiAnalysis);
+            document.getElementById('new-case-btn').addEventListener('click', () => loadProblem());
+            document.getElementById('challenge-btn').addEventListener('click', () => loadProblem(true));
+            closeModalBtn.addEventListener('click', () => {
+                hideSuccessModal();
+                loadProblem();
+            });
+            resetScoreBtn.addEventListener('click', () => {
+                scoreCorrectos = 0;
+                scoreDesafios = 0;
+                updateScoreDisplay();
+            });
+            closeAnalysisModalBtn.addEventListener('click', () => analysisModal.classList.remove('visible'));
+
+            updateScoreDisplay();
+            loadProblem();
+        });
+    </script>
+</body>
+
+</html>
